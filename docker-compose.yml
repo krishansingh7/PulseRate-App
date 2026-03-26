@@ -1,0 +1,50 @@
+version: '3.9'
+
+services:
+  backend:
+    build: ./backend
+    container_name: pulsealert-backend
+    ports:
+      - '5000:5000'
+    env_file:
+      - ./backend/.env
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/pulsealert
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - mongo
+      - redis
+    restart: unless-stopped
+    networks:
+      - pulsenet
+
+  mongo:
+    image: mongo:7
+    container_name: pulsealert-mongo
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    networks:
+      - pulsenet
+
+  redis:
+    image: redis:7-alpine
+    container_name: pulsealert-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - pulsenet
+
+volumes:
+  mongo-data:
+  redis-data:
+
+networks:
+  pulsenet:
+    driver: bridge
