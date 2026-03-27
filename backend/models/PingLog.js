@@ -28,7 +28,7 @@ const pingLogSchema = new mongoose.Schema(
     checkedAt: {
       type: Date,
       default: Date.now,
-      index: true,
+      // index is declared below via schema.index() for TTL support
     },
   },
   {
