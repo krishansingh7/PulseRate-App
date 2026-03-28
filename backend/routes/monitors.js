@@ -1,6 +1,8 @@
 const express = require('express');
-const { body } = require('express-validator');
 const router = express.Router();
+
+const { validate } = require('../middleware/validate');
+const { createMonitorSchema } = require('../schemas/monitorSchemas');
 
 const {
   getMonitors,
@@ -14,20 +16,7 @@ const {
 } = require('../controllers/monitorController');
 const { protect } = require('../middleware/authMiddleware');
 
-// Validation
-const monitorValidation = [
-  body('name').trim().notEmpty().withMessage('Monitor name is required'),
-  body('url')
-    .trim()
-    .notEmpty()
-    .withMessage('URL is required')
-    .matches(/^https?:\/\/.+/)
-    .withMessage('URL must start with http:// or https://'),
-  body('interval')
-    .optional()
-    .isInt({ min: 1, max: 60 })
-    .withMessage('Interval must be between 1 and 60 minutes'),
-];
+// Validation handled by Zod schemas in schemas/monitorSchemas.js
 
 // Public route (no auth)
 router.get('/:id/public', getPublicStatus);
@@ -36,7 +25,7 @@ router.get('/:id/public', getPublicStatus);
 router.use(protect);
 
 router.get('/', getMonitors);
-router.post('/', monitorValidation, createMonitor);
+router.post('/', validate(createMonitorSchema), createMonitor);
 router.get('/:id', getMonitor);
 router.put('/:id', updateMonitor);
 router.delete('/:id', deleteMonitor);

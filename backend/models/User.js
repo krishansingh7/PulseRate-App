@@ -19,9 +19,9 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters'],
       select: false, // Never return password in queries by default
+      // NOT required — OAuth users don't have a password
     },
     isVerified: {
       type: Boolean,
@@ -31,15 +31,36 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null, // Optional separate email for alerts
     },
+
+    // ─── Auth Provider ─────────────────────────────────
+    provider: {
+      type: String,
+      enum: ['local', 'google', 'github'],
+      default: 'local',
+    },
+    providerId: {
+      type: String,
+      default: null, // OAuth provider's user ID
+    },
+    avatar: {
+      type: String,
+      default: null, // Profile picture URL from OAuth
+    },
+
+    // ─── Single-Device Session ────────────────────────
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
   }
 );
 
-// Hash password before saving
+// Hash password before saving (only for local users)
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password') || !this.password) return next();
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
   next();
@@ -47,7 +68,7 @@ userSchema.pre('save', async function (next) {
 
 // Compare entered password with hashed password
 userSchema.methods.comparePassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  return bcrypt.compare(enteredPassword, this.password);
 };
 
 module.exports = mongoose.model('User', userSchema);

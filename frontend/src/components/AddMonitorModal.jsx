@@ -1,33 +1,36 @@
 import { useState } from 'react';
 import { monitorsAPI } from '../api/axios';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
-const defaultForm = { name: '', url: '', interval: '5', notifyEmail: '' };
+const monitorSchema = z.object({
+  name: z.string().min(1, 'Monitor name is required'),
+  url: z.string().min(1, 'URL is required').regex(/^https?:\/\/.+/, 'URL must start with http:// or https://'),
+  interval: z.string().or(z.number()).transform(v => parseInt(v)).pipe(z.number().int().min(1).max(60)),
+  notifyEmail: z.union([z.string().email('Must be a valid email'), z.literal('')]).optional().transform(e => e === '' ? undefined : e),
+});
 
 export default function AddMonitorModal({ onClose, onCreated }) {
-  const [form, setForm]   = useState(defaultForm);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-    setError('');
-  };
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(monitorSchema),
+    defaultValues: { name: '', url: '', interval: '5', notifyEmail: '' },
+  });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.name.trim()) return setError('Monitor name is required.');
-    if (!form.url.trim()) return setError('URL is required.');
-    if (!/^https?:\/\/.+/.test(form.url)) return setError('URL must start with http:// or https://');
-
+  const onSubmit = async (data) => {
     setLoading(true);
+    setError('');
     try {
-      const { data } = await monitorsAPI.create({
-        name: form.name.trim(),
-        url: form.url.trim(),
-        interval: parseInt(form.interval),
-        notifyEmail: form.notifyEmail.trim() || undefined,
+      const resp = await monitorsAPI.create({
+        name: data.name,
+        url: data.url,
+        interval: data.interval,
+        notifyEmail: data.notifyEmail,
       });
-      onCreated(data.monitor);
+      onCreated(resp.data.monitor);
       onClose();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create monitor. Try again.');
@@ -46,35 +49,33 @@ export default function AddMonitorModal({ onClose, onCreated }) {
 
         {error && <div className="alert alert-error">{error}</div>}
 
-        <form onSubmit={handleSubmit} id="add-monitor-form">
+        <form onSubmit={handleSubmit(onSubmit)} id="add-monitor-form">
           <div className="form-group">
             <label className="form-label" htmlFor="monitor-name">Monitor Name</label>
             <input
               id="monitor-name"
-              className="form-input"
-              name="name"
-              value={form.name}
-              onChange={handleChange}
+              className={`form-input ${errors.name ? 'is-invalid' : ''}`}
+              {...register('name')}
               placeholder="My Website"
               autoFocus
             />
+            {errors.name && <span className="form-hint" style={{ color: 'var(--down)' }}>{errors.name.message}</span>}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="monitor-url">URL to Monitor</label>
             <input
               id="monitor-url"
-              className="form-input"
-              name="url"
-              value={form.url}
-              onChange={handleChange}
+              className={`form-input ${errors.url ? 'is-invalid' : ''}`}
+              {...register('url')}
               placeholder="https://example.com"
             />
+            {errors.url && <span className="form-hint" style={{ color: 'var(--down)' }}>{errors.url.message}</span>}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="monitor-interval">Check Every</label>
-            <select id="monitor-interval" className="form-input" name="interval" value={form.interval} onChange={handleChange}>
+            <select id="monitor-interval" className="form-input" {...register('interval')}>
               <option value="1">1 minute</option>
               <option value="3">3 minutes</option>
               <option value="5">5 minutes</option>
@@ -83,20 +84,20 @@ export default function AddMonitorModal({ onClose, onCreated }) {
               <option value="30">30 minutes</option>
               <option value="60">60 minutes</option>
             </select>
+            {errors.interval && <span className="form-hint" style={{ color: 'var(--down)' }}>{errors.interval.message}</span>}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="monitor-notify">Alert Email (optional)</label>
             <input
               id="monitor-notify"
-              className="form-input"
-              name="notifyEmail"
+              className={`form-input ${errors.notifyEmail ? 'is-invalid' : ''}`}
               type="email"
-              value={form.notifyEmail}
-              onChange={handleChange}
+              {...register('notifyEmail')}
               placeholder="alerts@yourcompany.com"
             />
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {errors.notifyEmail && <span className="form-hint" style={{ color: 'var(--down)' }}>{errors.notifyEmail.message}</span>}
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
               Leave blank to use your account email.
             </span>
           </div>

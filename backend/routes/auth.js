@@ -1,26 +1,61 @@
 const express = require('express');
-const { body } = require('express-validator');
+const passport = require('passport');
 const router = express.Router();
 
-const { register, login, getMe, updateMe } = require('../controllers/authController');
+const { validate } = require('../middleware/validate');
+const { registerSchema, loginSchema } = require('../schemas/authSchemas');
+
+const {
+  register,
+  verifyOtp,
+  resendOtp,
+  login,
+  oauthCallback,
+  getMe,
+  updateMe,
+  logoutUser,
+} = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
 
-// Validation rules
-const registerValidation = [
-  body('name').trim().notEmpty().withMessage('Name is required'),
-  body('email').isEmail().withMessage('Please enter a valid email').normalizeEmail(),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
-];
+// ─── Validation handled by Zod schemas in schemas/authSchemas.js ──
 
-const loginValidation = [
-  body('email').isEmail().withMessage('Please enter a valid email').normalizeEmail(),
-  body('password').notEmpty().withMessage('Password is required'),
-];
+// ─── Email/Password Routes ────────────────────────────────────────
 
-// Routes
-router.post('/register', registerValidation, register);
-router.post('/login', loginValidation, login);
+router.post('/register', validate(registerSchema), register);
+router.post('/verify-otp', verifyOtp);
+router.post('/resend-otp', resendOtp);
+router.post('/login', validate(loginSchema), login);
+router.post('/logout', protect, logoutUser);
+
+// ─── Protected Profile Routes ─────────────────────────────────────
+
 router.get('/me', protect, getMe);
 router.put('/me', protect, updateMe);
+
+// ─── OAuth: Google ─────────────────────────────────────────────────
+
+router.get(
+  '/google',
+  passport.authenticate('google', { scope: ['profile', 'email'] })
+);
+
+router.get(
+  '/google/callback',
+  passport.authenticate('google', { session: false, failureRedirect: '/login?error=google_failed' }),
+  oauthCallback
+);
+
+// ─── OAuth: GitHub ─────────────────────────────────────────────────
+
+router.get(
+  '/github',
+  passport.authenticate('github', { scope: ['user:email'] })
+);
+
+router.get(
+  '/github/callback',
+  passport.authenticate('github', { session: false, failureRedirect: '/login?error=github_failed' }),
+  oauthCallback
+);
 
 module.exports = router;

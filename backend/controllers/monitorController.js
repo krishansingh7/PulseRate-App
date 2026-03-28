@@ -1,4 +1,3 @@
-const { validationResult } = require('express-validator');
 const Monitor = require('../models/Monitor');
 const PingLog = require('../models/PingLog');
 const Incident = require('../models/Incident');
@@ -21,11 +20,6 @@ const getMonitors = async (req, res) => {
 // @route   POST /api/monitors
 // @access  Protected
 const createMonitor = async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, errors: errors.array() });
-  }
-
   const { name, url, interval, notifyEmail } = req.body;
 
   try {

@@ -14,6 +14,52 @@ const createTransporter = () => {
 };
 
 /**
+ * Send OTP verification email for registration
+ * @param {string} to - Recipient email
+ * @param {string} name - User's name
+ * @param {string} otp - 6-digit OTP code
+ */
+const sendOtpEmail = async (to, name, otp) => {
+  const transporter = createTransporter();
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%); padding: 30px; border-radius: 8px 8px 0 0; text-align: center;">
+        <h1 style="color: white; margin: 0; font-size: 28px;">📡 PulseAlert</h1>
+        <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Verify your email address</p>
+      </div>
+      <div style="background: #f9f9f9; padding: 36px; border: 1px solid #e5e7eb; border-top: none;">
+        <p style="font-size: 16px; color: #374151;">Hi <strong>${name}</strong>,</p>
+        <p style="font-size: 16px; color: #374151;">
+          Use the verification code below to complete your registration:
+        </p>
+        <div style="background: white; border: 2px solid #6366f1; border-radius: 12px; padding: 24px; margin: 28px 0; text-align: center;">
+          <span style="font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #6366f1; font-family: monospace;">${otp}</span>
+        </div>
+        <p style="font-size: 14px; color: #6b7280;">This code will expire in <strong>10 minutes</strong>.</p>
+        <p style="font-size: 14px; color: #6b7280;">If you didn't request this, you can safely ignore this email.</p>
+      </div>
+      <div style="padding: 16px; text-align: center; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px; background: #f3f4f6;">
+        <p style="font-size: 12px; color: #9ca3af; margin: 0;">— PulseAlert Monitoring</p>
+      </div>
+    </div>
+  `;
+
+  try {
+    await transporter.sendMail({
+      from: `"PulseAlert" <${process.env.EMAIL_USER}>`,
+      to,
+      subject: `🔐 Your PulseAlert verification code: ${otp}`,
+      html,
+    });
+    console.log(`📧 OTP sent to ${to}`);
+  } catch (err) {
+    console.error(`❌ Failed to send OTP email: ${err.message}`);
+    throw new Error('Failed to send verification email. Please try again.');
+  }
+};
+
+/**
  * Send a "Monitor is DOWN" alert
  * @param {Object} user - { name, email, notifyEmail }
  * @param {Object} monitor - { name, url, status }
@@ -106,4 +152,4 @@ const sendUpAlert = async (user, monitor, downDuration = null) => {
   }
 };
 
-module.exports = { sendDownAlert, sendUpAlert };
+module.exports = { sendOtpEmail, sendDownAlert, sendUpAlert };

@@ -5,8 +5,8 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 
@@ -44,10 +44,36 @@ export default function Navbar() {
 
         {/* Right side */}
         {user && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-              {user.name}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Link
+              to="/profile"
+              className="btn btn-ghost btn-sm"
+              id="nav-profile-btn"
+              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              {user.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt=""
+                  style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
+                <div style={{
+                  width: 20, height: 20,
+                  borderRadius: '50%',
+                  background: 'var(--accent)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: '#fff',
+                }}>
+                  {user.name?.charAt(0)?.toUpperCase()}
+                </div>
+              )}
+              {user.name?.split(' ')[0]}
+            </Link>
             <button className="btn btn-ghost btn-sm" onClick={handleLogout} id="logout-btn">
               Sign Out
             </button>

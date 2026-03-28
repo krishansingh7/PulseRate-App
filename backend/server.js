@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const passport = require('./config/passport');
 
 const connectDB = require('./config/db');
 const { restartAllJobs } = require('./services/monitorQueue');
@@ -26,6 +27,9 @@ app.use(cors({
 app.use(morgan('dev'));
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// ─── Passport (OAuth — stateless, no sessions needed) ─────────────────────────
+app.use(passport.initialize());
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);

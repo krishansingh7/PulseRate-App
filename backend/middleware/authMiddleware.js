@@ -20,6 +20,16 @@ const protect = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'User no longer exists.' });
     }
 
+    // ─── Single-Device Enforcement ──────────────────
+    // Reject tokens with stale version (logged in from another device)
+    if (decoded.version !== undefined && decoded.version !== req.user.tokenVersion) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired. You logged in from another device.',
+        code: 'SESSION_REPLACED',
+      });
+    }
+
     next();
   } catch (err) {
     if (err.name === 'JsonWebTokenError') {

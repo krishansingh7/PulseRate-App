@@ -23,7 +23,11 @@ api.interceptors.response.use(
     if (err.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      // Don't redirect if already on login/register/auth pages
+      const path = window.location.pathname;
+      if (!path.startsWith('/login') && !path.startsWith('/register') && !path.startsWith('/auth')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(err);
   }
@@ -31,10 +35,13 @@ api.interceptors.response.use(
 
 // ─── Auth ─────────────────────────────────────────────
 export const authAPI = {
-  register: (data) => api.post('/auth/register', data),
-  login:    (data) => api.post('/auth/login', data),
-  getMe:    ()     => api.get('/auth/me'),
-  updateMe: (data) => api.put('/auth/me', data),
+  register:  (data) => api.post('/auth/register', data),
+  verifyOtp: (data) => api.post('/auth/verify-otp', data),
+  resendOtp: (data) => api.post('/auth/resend-otp', data),
+  login:     (data) => api.post('/auth/login', data),
+  logout:    ()     => api.post('/auth/logout'),
+  getMe:     ()     => api.get('/auth/me'),
+  updateMe:  (data) => api.put('/auth/me', data),
 };
 
 // ─── Monitors ─────────────────────────────────────────
